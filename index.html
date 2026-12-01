@@ -1888,7 +1888,7 @@ function isMobile(){return window.matchMedia&&window.matchMedia('(max-width:900p
 // ===== Event checklist (ווידוא מנהל האירועים) =====
 const CHECKLIST_ITEMS=[
   {k:'proposal_sent',    l:'הצעת מחיר נשלחה ללקוח'},
-  {k:'proposal_approved',l:'ההצעה אושרה ונחתמה ע״י הלקוח'},
+  {k:'proposal_approved',l:'הלקוח אישר את ההצעה'},
   {k:'selections_done',  l:'הלקוח בחר הכל — מנות, תפריט ילדים וקוקטיילים'},
   {k:'manager_approved', l:'אישור מנהל האירועים'},
   {k:'beo_created',      l:'הופק מסמך אירוע'},
@@ -2144,7 +2144,7 @@ async function drawQuotesView(){
     return `<div class="qv-card" data-id="${esc(p.id)}">
       <div class="qv-top">
         <div class="qv-name">${esc(d.n)||p.id}</div>
-        <span class="qv-badge ${signed?'signed':'pending'}">${signed?'✓ חתום':'ממתין לחתימה'}</span>
+        ${d.pt?`<span class="qv-badge signed">${esc(String(d.pt).toUpperCase())}${d.mt?` · ${d.mt==='dairy'?'חלבי':'בשרי'}`:''}</span>`:''}
       </div>
       <div class="qv-meta">
         ${d.t?`<span>${esc(d.t)}</span>`:''}
@@ -2152,7 +2152,6 @@ async function drawQuotesView(){
         ${d.g?`<span>· ${esc(String(d.g))} אורחים${d.c?` + ${esc(String(d.c))} ילדים`:''}</span>`:''}
         ${d.ppg?`<span>· ${esc(String(d.ppg))} ₪ לסועד</span>`:''}
         ${total?`<span class="qv-total">· ${money(total)}</span>`:''}
-        ${signed&&d.sigDate?`<span class="qv-signed-at">· נחתם ${esc(d.sigDate)}</span>`:''}
       </div>
       <div class="qv-actions">
         <button class="qv-btn edit" data-act="edit">✏️ ערוך</button>
