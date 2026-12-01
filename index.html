@@ -340,7 +340,7 @@
     .brand .sub{display:none}
     .header-r{gap:10px}
     .add-lead-btn{display:none} /* מוסתר — מוחלף ב-FAB צף */
-    .live{font-size:10px}
+    .live{display:none} /* חוסך מקום בכותרת — העדכון החי ממשיך לעבוד */
     .pill,.search{font-size:13px}
     #export-btn{padding:8px 10px;font-size:12px}
     .dash-grid{grid-template-columns:1fr;gap:12px}
@@ -377,6 +377,23 @@
     .dd-menu::before{content:'';display:block;width:40px;height:4px;background:var(--line);border-radius:2px;margin:0 auto 10px}
     .views{flex:0 0 auto}
     .views button{padding:8px 12px;font-size:12px}
+
+    /* גלילה במובייל: כל העמוד נגלל (לא קופסה קטנה בתחתית), הכותרת נשארת למעלה */
+    html,body{height:auto}
+    body{overflow-x:hidden;overflow-y:auto}
+    #app{height:auto;min-height:100vh;min-height:100dvh}
+    header{position:sticky;top:0;z-index:60;background:var(--bg);box-shadow:0 1px 0 var(--line-soft)}
+    .main{flex:none;overflow:visible}
+    .content{height:auto;overflow:visible}
+    /* שורת המסכים — שורה אחת עם גלילה אופקית במקום חיתוך */
+    .toolbar .views{flex:1 1 100%;display:flex;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+    .toolbar .views::-webkit-scrollbar{display:none}
+    .toolbar .views button{flex:0 0 auto;white-space:nowrap}
+    /* כפתורי הכרטיס ב"לטיפול" — שורה אחת */
+    .att-card .att-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:5px}
+    .att-card .att-btn{justify-content:center;padding:10px 2px;font-size:11.5px;white-space:nowrap;min-width:0}
+    .att-card .att-btn.no{margin-right:0;padding:10px 8px}
+    .me-hint{flex:1 1 100%;margin-right:0}
 
     /* Content */
     .content{padding:12px 14px 110px} /* תחתית גדולה כדי שה-FAB לא יסתיר */
