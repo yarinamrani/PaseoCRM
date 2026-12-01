@@ -542,6 +542,26 @@
   .att-btn.done{border-color:var(--ok);color:#5fd896}
   .att-btn.no{margin-right:auto;color:var(--muted)}
   .att-btn.no:hover{border-color:var(--danger);color:var(--danger)}
+  .chip.hot{background:rgba(231,76,60,.2);color:#ff8a7a;font-weight:700}
+  .chip.miss{background:rgba(241,196,15,.16);color:#f5d564}
+  .chip.wapref{background:rgba(37,211,102,.16);color:#5fe08f}
+  .chip.due{background:rgba(74,144,217,.18);color:#8fc1f0}
+  .att-badges,.lead-badges,.mob-card-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+  .lead-badges{margin:0 0 10px}
+  .att-card.att-hot{border-right-color:var(--danger);background:linear-gradient(90deg,var(--panel),rgba(231,76,60,.06))}
+  .att-card.att-today{border-right-color:#4a90d9}
+  .att-btn.call{border-color:var(--gold-2);color:var(--gold-2)}
+  .me-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 16px;font-size:12.5px;color:var(--muted);max-width:760px}
+  .me-bar button{background:var(--panel-2);border:1px solid var(--line);color:var(--txt);border-radius:999px;padding:6px 14px;font-family:inherit;font-weight:600;cursor:pointer}
+  .me-bar button.on{background:var(--gold-2);color:#1a1206;border-color:var(--gold-2)}
+  .me-hint{margin-right:auto;font-size:11px;color:var(--muted-2)}
+  .nc-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .nc-row input[type=date]{background:var(--panel-2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:7px 9px;font-family:inherit}
+  .nc-quick{background:var(--panel-2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:7px 11px;font-family:inherit;font-size:12px;cursor:pointer}
+  .nc-quick.clr{color:var(--muted)}
+  .nc-note{width:100%;margin-top:7px;background:var(--panel-2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:8px 10px;font-family:inherit;box-sizing:border-box}
+  .arch-head{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;max-width:760px}
+  .arch-hint{font-size:11.5px;color:var(--muted)}
   .att-empty{text-align:center;color:var(--muted);padding:60px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;font-size:18px;font-weight:600}
   .att-empty-sub{font-size:13px;font-weight:400;color:var(--muted-2)}
 
@@ -737,7 +757,7 @@ const RELEVANCE = [
   {k:'unknown',    l:'לא ברור',     cls:'rel-unk'},
   {k:'irrelevant', l:'לא רלוונטי',  cls:'rel-no'},
 ];
-const ASSIGNEES = ['אלירן','יורה','ירין'];
+const ASSIGNEES = ['ירין','אריאל','אלירן','יורה'];
 const SRC_LABEL = {callevent:'Call Event', paseo_form:'טופס אתר', phone:'טלפוני'};
 const ACT_KINDS = [
   {k:'call',          l:'שיחה',     ico:'📞'},
@@ -752,7 +772,26 @@ const DAYS=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
 
 // ===== State =====
 let LEADS=[], ACTS={}; // ACTS[lead_id] = [activities]
-let view=(window.matchMedia&&window.matchMedia('(max-width:900px)').matches)?'table':'kanban', search='', filters={status:'new',source:'',relevance:'',assigned:'',timeframe:''};
+let view='attention', search='', filters={status:'new',source:'',relevance:'',assigned:'',timeframe:''};
+// "היום שלי" — של מי להציג (נשמר במכשיר)
+let ME=(()=>{try{return localStorage.getItem('crm_me')||''}catch(e){return ''}})();
+function setMe(v){ME=v;try{localStorage.setItem('crm_me',v)}catch(e){}draw()}
+function endOfToday(){const d=new Date();d.setHours(23,59,59,999);return d}
+function contactDueLabel(l){
+  if(!l.next_contact_at)return '';
+  const d=new Date(l.next_contact_at),t=new Date();t.setHours(0,0,0,0);
+  const days=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-t)/864e5);
+  return days<0?`באיחור מ-${d.getDate()}.${d.getMonth()+1}`:days===0?'היום':days===1?'מחר':`${d.getDate()}.${d.getMonth()+1}`;
+}
+// תגיות מידע מהקבוצה: דחוף / חסר / וואטסאפ / מארחת
+function leadBadges(l,compact){
+  const b=[];
+  if(l.priority==='high'&&!['won','lost'].includes(l.status))b.push(`<span class="chip hot">🔥 דחוף</span>`);
+  if(Array.isArray(l.missing)&&l.missing.length)b.push(`<span class="chip miss">📋 ${compact?'חסר '+l.missing.length:'חסר: '+esc(l.missing.join(', '))}</span>`);
+  if(l.contact_pref==='וואטסאפ')b.push(`<span class="chip wapref">📱 ${compact?'וואטסאפ':'רק וואטסאפ'}</span>`);
+  if(l.next_contact_at&&!['won','lost'].includes(l.status))b.push(`<span class="chip due">📞 ${contactDueLabel(l)}</span>`);
+  return b.join('');
+}
 let sortBy='received_at', sortDir='desc';
 let calRef=new Date();
 let openLeadId=null;
@@ -1585,6 +1624,7 @@ function renderShell(){
       <button data-v="calendar" class="${view==='calendar'?'active':''}">יומן</button>
       <button data-v="quotes" class="${view==='quotes'?'active':''}">🧾 הצעות</button>
       <button data-v="dashboard" class="${view==='dashboard'?'active':''}">דוחות</button>
+      <button data-v="archive" class="${view==='archive'?'active':''}">📦 ארכיון</button>
     </div>
   </div>
   <div class="main"><div class="content" id="main"></div></div>
@@ -2024,7 +2064,45 @@ function draw(){
   }
   else if(view==='dashboard')drawDashboard();
   else if(view==='quotes')drawQuotesView();
+  else if(view==='archive')drawArchive();
   else drawCalendar();
+}
+
+// ===== ארכיון: לידים שהועברו לארכיון (קריאה + שחזור) =====
+let ARCH_Q='', ARCH_T=null;
+async function drawArchive(){
+  const el=$('#main');
+  if(!$('#arch-list',el)){
+    el.innerHTML=`<div class="arch-head"><input class="search" id="arch-q" placeholder="חיפוש בארכיון — שם או טלפון..." value="${esc(ARCH_Q)}" />
+      <span class="arch-hint">לידים ישנים שהועברו לארכיון. ↩ מחזיר את הליד ל-CRM ולסיכום הבוקר.</span></div><div id="arch-list"><div class="qv-empty">טוען...</div></div>`;
+    $('#arch-q',el).oninput=e=>{ARCH_Q=e.target.value.trim();clearTimeout(ARCH_T);ARCH_T=setTimeout(drawArchiveList,300)};
+  }
+  drawArchiveList();
+}
+async function drawArchiveList(){
+  const box=$('#arch-list');if(!box)return;
+  let q=sb.from('crm_leads_archive').select('id,full_name,phone,event_type,event_date,event_date_raw,guests_raw,source,status,assigned_to,received_at,created_at,archived_at')
+    .order('received_at',{ascending:false,nullsFirst:false}).limit(200);
+  if(ARCH_Q){const s=ARCH_Q.replace(/[%,()]/g,' ');const digits=s.replace(/\D/g,'');
+    q=q.or(`full_name.ilike.%${s}%`+(digits.length>=3?`,phone.ilike.%${digits.slice(-7)}%`:''))}
+  const {data,error}=await q;
+  if(error){box.innerHTML=`<div class="qv-empty">שגיאה: ${esc(error.message)}</div>`;return}
+  if(!data.length){box.innerHTML=`<div class="qv-empty">לא נמצאו לידים בארכיון</div>`;return}
+  box.innerHTML=`<div class="tbl-wrap"><table><thead><tr><th>שם</th><th>טלפון</th><th>אירוע</th><th>תאריך</th><th>אורחים</th><th>מקור</th><th>סטטוס</th><th>התקבל</th><th></th></tr></thead><tbody>
+    ${data.map(l=>{const st=STATUS_MAP[l.status]||STATUSES[0];return `<tr>
+      <td><b>${esc(l.full_name)||'—'}</b></td><td>${esc(l.phone)||'—'}</td><td>${esc(l.event_type)||'—'}</td>
+      <td>${l.event_date?fmtDate(l.event_date)+' '+daysLabel(l.event_date):esc(l.event_date_raw||'')||'—'}</td>
+      <td>${esc(l.guests_raw)||'—'}</td><td>${SRC_LABEL[l.source]||esc(l.source)||''}</td>
+      <td><span class="status-pill"><span class="dot" style="background:${st.c}"></span>${st.l}</span></td>
+      <td style="color:var(--muted);font-size:11px">${fmtRel(l.received_at||l.created_at)}</td>
+      <td><button class="att-btn" data-unarch="${l.id}">↩ החזר</button></td></tr>`}).join('')}
+  </tbody></table></div>${data.length===200?'<div class="arch-hint" style="margin-top:8px">מוצגים 200 האחרונים — חפש כדי למצוא ישנים יותר</div>':''}`;
+  $$('[data-unarch]',box).forEach(b=>b.onclick=async()=>{
+    b.disabled=true;
+    const {error}=await sb.rpc('crm_unarchive',{p_id:b.dataset.unarch});
+    if(error){showToast('שחזור נכשל: '+error.message);b.disabled=false;return}
+    showToast('הליד הוחזר ל-CRM ↩');await loadLeads();view='archive';drawArchiveList();
+  });
 }
 
 // ===== Event Maker proposals view (shared `proposals` table) =====
@@ -2090,8 +2168,10 @@ async function drawQuotesView(){
 
 // ===== Needs-attention triage (מקובץ לסקציות — לידים חדשים לא נקברים) =====
 function attentionGroups(){
-  const G={new:[],event:[],offer:[],followup:[],pay:[]};
+  const G={urgent:[],today:[],new:[],event:[],offer:[],followup:[],pay:[]};
+  const eod=endOfToday();
   LEADS.forEach(l=>{
+    if(ME&&l.assigned_to!==ME)return;
     // 💳 גבייה — רץ גם על לידים סגורים: אירוע קרוב שהמקדמה/יתרה שלו לא סומנו
     if(l.status!=='lost'&&l.relevance!=='irrelevant'){
       const dP=l.event_date?daysUntil(l.event_date):null;
@@ -2106,9 +2186,20 @@ function attentionGroups(){
     }
     if(['won','lost'].includes(l.status)||l.relevance==='irrelevant')return;
     if(ACCEPTED_LEADS.has(l.id)||isCold(l)||isPast(l))return;
+    const dU=l.event_date?daysUntil(l.event_date):null;
+    const nc=l.next_contact_at?new Date(l.next_contact_at):null;
+    // 🔥 דחוף: סומן דחוף בקבוצה, או אירוע בשבוע הקרוב ועוד לא דיברו איתו — לא נדחה
+    if(l.priority==='high'||(l.status==='new'&&dU!=null&&dU>=0&&dU<=7)){
+      const why=l.priority==='high'?((l.notes||'').split('\n').reverse().find(x=>x.startsWith('🔥'))||'🔥 סומן דחוף').replace(/^🔥 דחוף \([^)]*\):\s*/,'').slice(0,90):(dU===0?'האירוע היום ועוד לא דיברו איתו!':`האירוע בעוד ${dU} ימים ועוד לא דיברו איתו`);
+      G.urgent.push({l,icon:'🔥',reason:why,sort:dU??99});return;
+    }
+    // 📞 לחזור היום (כולל באיחור)
+    if(nc&&nc<=eod){
+      G.today.push({l,icon:'📞',reason:'לחזור '+contactDueLabel(l)+(l.next_contact_note?' · '+l.next_contact_note.slice(0,60):''),sort:nc.getTime()});return;
+    }
+    if(nc&&nc>eod)return; // נקבע תאריך חזרה עתידי
     if(l.followup_reminded_at&&new Date(l.followup_reminded_at)>new Date())return; // נדחה
     const since=leadStale(l);
-    const dU=l.event_date?daysUntil(l.event_date):null;
     if(l.status==='new')
       G.new.push({l,icon:'🆕',reason:'ליד חדש'+(l.assigned_to?'':' · לא משויך'),sort:-new Date(l.received_at||l.created_at).getTime()});
     else if(dU!=null&&dU>=0&&dU<=14)
@@ -2121,7 +2212,20 @@ function attentionGroups(){
   Object.values(G).forEach(a=>a.sort((x,y)=>x.sort-y.sort));
   return G;
 }
-function attentionCount(){const G=attentionGroups();return G.new.length+G.event.length+G.offer.length+G.followup.length+G.pay.length}
+function attentionCount(){const G=attentionGroups();return Object.values(G).reduce((s,a)=>s+a.length,0)}
+// "✓ דיברתי": חדש → נוצר קשר, מנקה דחוף ותאריך חזרה, נרשם בהיסטוריה
+async function markTalked(id){
+  const l=LEADS.find(x=>x.id===id);if(!l)return;
+  const patch={priority:'normal',next_contact_at:null,updated_at:new Date().toISOString()};
+  const d=new Date();d.setDate(d.getDate()+4);patch.followup_reminded_at=d.toISOString();
+  if(l.status==='new')patch.status='contacted';
+  await sb.from('crm_activities').insert({lead_id:id,kind:'call',body:'✓ דיברתי'+(l.status==='new'?' · סטטוס: חדש ← נוצר קשר':''),actor:ME||actDraft.actor||'ירין'});
+  await updateLead(id,patch);showToast('סומן: דיברתי ✓');draw();
+}
+function remindTomorrow(id){
+  const d=new Date();d.setDate(d.getDate()+1);d.setHours(10,0,0,0);
+  updateLead(id,{next_contact_at:d.toISOString(),followup_reminded_at:d.toISOString(),updated_at:new Date().toISOString()}).then(()=>{showToast('יוזכר מחר ⏰');draw()});
+}
 function updateAttBadge(){const el=$('#att-badge');if(!el)return;const n=attentionCount();el.textContent=n||'';el.style.display=n?'inline-flex':'none'}
 function snoozeLead(id,days,msg){const d=new Date();d.setDate(d.getDate()+days);updateLead(id,{followup_reminded_at:d.toISOString()}).then(()=>{showToast(msg);draw()})}
 function attCard(item,cls){
@@ -2129,11 +2233,12 @@ function attCard(item,cls){
   return `<div class="att-card ${cls}" data-id="${l.id}">
     <div class="att-reason"><span>${icon}</span>${reason}</div>
     <div class="att-name">${esc(l.full_name)||'ללא שם'}${l.assigned_to?`<span class="chip assigned">${esc(l.assigned_to)}</span>`:''}</div>
-    <div class="att-meta">${[esc(l.event_type),l.event_date?fmtDate(l.event_date):'',l.guests_max?l.guests_max+' סועדים':''].filter(Boolean).join(' · ')||esc(l.phone||'')}</div>
+    <div class="att-meta">${[esc(l.event_type),l.event_date?fmtDate(l.event_date):esc(l.event_date_raw||''),l.guests_raw?esc(l.guests_raw)+' איש':(l.guests_max?l.guests_max+' סועדים':''),SRC_LABEL[l.source]||'',l.hostess&&l.source==='phone'?'🙋 '+esc(l.hostess):''].filter(Boolean).join(' · ')||esc(l.phone||'')}</div>
+    ${(()=>{const b=leadBadges(l,false).replace(/<span class="chip due">.*?<\/span>/,'');return b?`<div class="att-badges">${b}</div>`:''})()}
     <div class="att-actions">
+      ${l.phone?`<a class="att-btn call" href="tel:${esc(l.phone)}" data-stop>📞 התקשר</a>`:''}
       ${wa?`<a class="att-btn wa" href="${wa}" target="_blank" data-stop>💬 וואטסאפ</a>`:''}
-      ${l.phone?`<a class="att-btn" href="tel:${esc(l.phone)}" data-stop>📞</a>`:''}
-      <button class="att-btn done" data-act="done" data-stop>✓ טופל</button>
+      <button class="att-btn done" data-act="done" data-stop>✓ דיברתי</button>
       <button class="att-btn" data-act="tomorrow" data-stop>⏰ מחר</button>
       <button class="att-btn no" data-act="irrel" data-stop>🚫</button>
     </div>
@@ -2142,24 +2247,29 @@ function attCard(item,cls){
 function drawAttention(){
   const main=$('#main');if(!main)return;
   const G=attentionGroups();
-  if(!attentionCount()){main.innerHTML=`<div class="att-empty"><div style="font-size:52px">🎉</div><div>הכל מטופל!</div><div class="att-empty-sub">אין לידים שדורשים טיפול כרגע.</div></div>`;return}
+  const meBar=`<div class="me-bar"><span>היום של:</span>${[['','כולם'],['ירין','ירין'],['אריאל','אריאל']].map(([v,t])=>`<button data-me="${v}" class="${ME===v?'on':''}">${t}</button>`).join('')}<span class="me-hint">עד 30 איש → ירין · מעל 30 → אריאל</span></div>`;
+  const wireMe=()=>$$('.me-bar button',main).forEach(b=>b.onclick=()=>setMe(b.dataset.me));
+  if(!Object.values(G).some(a=>a.length)){main.innerHTML=meBar+`<div class="att-empty"><div style="font-size:52px">🎉</div><div>הכל מטופל!</div><div class="att-empty-sub">אין לידים שדורשים טיפול כרגע${ME?' אצל '+esc(ME):''}.</div></div>`;wireMe();return}
   const sections=[
+    ['urgent','🔥 דחוף','att-hot'],
+    ['today','📞 לחזור היום','att-today'],
     ['pay','💳 גבייה','att-offer'],
     ['new','🆕 לידים חדשים','att-new'],
     ['event','📅 אירועים קרובים','att-event'],
     ['offer','💰 הצעות ללא מענה','att-offer'],
     ['followup','⏰ ממתינים למעקב','att-stale'],
   ];
-  main.innerHTML=sections.filter(([k])=>G[k].length).map(([k,label,cls])=>`
+  main.innerHTML=meBar+sections.filter(([k])=>G[k].length).map(([k,label,cls])=>`
     <div class="att-section">
       <div class="att-sec-h">${label}<span class="att-sec-n">${G[k].length}</span></div>
       <div class="att-wrap">${G[k].map(it=>attCard(it,cls)).join('')}</div>
     </div>`).join('');
+  wireMe();
   $$('.att-card',main).forEach(c=>c.onclick=e=>{
     const id=c.dataset.id;const hit=e.target.closest('[data-stop]');
     if(hit){const act=hit.dataset.act;if(!act)return;e.stopPropagation();
-      if(act==='done')snoozeLead(id,4,'סומן כטופל ✓');
-      else if(act==='tomorrow')snoozeLead(id,1,'יוזכר מחר ⏰');
+      if(act==='done')markTalked(id);
+      else if(act==='tomorrow')remindTomorrow(id);
       else if(act==='irrel')updateLead(id,{relevance:'irrelevant'}).then(()=>{showToast('סומן כלא רלוונטי');draw()});
       return;}
     openDetail(id);
@@ -2260,7 +2370,7 @@ function drawTable(){
       const rel=RELEVANCE.find(r=>r.k===l.relevance)||RELEVANCE[1];
       const wa=waLink(l);
       return `<tr class="${cls}" data-id="${l.id}">
-        <td><b>${esc(l.full_name)||'—'}</b>${l.duplicate_of?` <span class="chip" style="background:rgba(231,76,60,.18);color:#ff8a7a;font-size:10px">🔁 כפול</span>`:''}</td>
+        <td><b>${esc(l.full_name)||'—'}</b>${l.duplicate_of?` <span class="chip" style="background:rgba(231,76,60,.18);color:#ff8a7a;font-size:10px">🔁 כפול</span>`:''} ${leadBadges(l,true)}</td>
         <td>${l.phone?`<a href="tel:${esc(l.phone)}">${esc(l.phone)}</a>${wa?` · <a href="${wa}" target="_blank">💬</a>`:''}`:'—'}</td>
         <td>${esc(l.event_type)||'—'}</td>
         <td>${l.event_date?fmtDate(l.event_date)+' '+daysLabel(l.event_date):esc(l.event_date_raw||'')||'—'}</td>
@@ -2366,6 +2476,7 @@ function mobCardHTML(l){
       <div class="mob-card-name">${esc(l.full_name)||'<span style="color:var(--muted-2)">ללא שם</span>'}</div>
       <span class="mob-card-status" style="background:${st.c}22;color:${st.c};border:1px solid ${st.c}66"><span class="dot" style="background:${st.c}"></span>${st.l}</span>
     </div>
+    ${leadBadges(l,true)?`<div class="mob-card-badges">${leadBadges(l,true)}</div>`:''}
     ${l.event_type?`<div class="mob-card-row"><span class="ico">🎉</span><span>${esc(l.event_type)}</span></div>`:''}
     ${dateStr?`<div class="mob-card-row"><span class="ico">📅</span><span>${dateStr}${dow?' · '+dow:''}</span>${daysHTML}</div>`:''}
     ${l.guests_raw&&l.guests_raw!=='0'?`<div class="mob-card-row"><span class="ico">👥</span><span>${esc(l.guests_raw)} אורחים</span></div>`:''}
@@ -2578,6 +2689,20 @@ function drawDetail(){
         <button class="qa del" id="x-del">🗑 מחק ליד</button>
       </div>
 
+      <!-- מידע מהקבוצה + מתי לחזור -->
+      ${leadBadges(l,false)?`<div class="lead-badges">${leadBadges(l,false).replace(/<span class="chip due">.*?<\/span>/,'')}${l.source==='phone'&&l.hostess?`<span class="chip hostess">🙋 ${esc(l.hostess)}</span>`:''}</div>`:''}
+      <div class="detail-section nc-box">
+        <div class="sec-title">📞 לחזור ב-</div>
+        <div class="nc-row">
+          <input id="x-nc-date" type="date" value="${l.next_contact_at?(()=>{const d=new Date(l.next_contact_at);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`})():''}" />
+          <button class="nc-quick" data-nc="0">היום</button>
+          <button class="nc-quick" data-nc="1">מחר</button>
+          <button class="nc-quick" data-nc="3">עוד 3 ימים</button>
+          ${l.next_contact_at?`<button class="nc-quick clr" data-nc="x">✕ נקה</button>`:''}
+        </div>
+        <input id="x-nc-note" class="nc-note" value="${esc(l.next_contact_note)||''}" placeholder="למה / מה להגיד (לא חובה)" />
+      </div>
+
       <!-- Quote builder -->
       <div class="menu-actions">
         <button class="quote-cta" id="x-em-quote">📄 צור הצעת מחיר</button>
@@ -2677,7 +2802,11 @@ function drawDetail(){
       </div>
 
       <!-- Raw -->
-      ${l.raw_body?`<div class="detail-section">
+      ${l.wa_chat_id&&l.message?`<div class="detail-section">
+        <div class="sec-title">💬 מהקבוצה (כולל השלמות והערות)</div>
+        <div class="field full readonly"><div class="val" style="white-space:pre-wrap;max-height:260px;overflow:auto">${esc(l.message)}</div></div>
+      </div>`:''}
+      ${l.raw_body&&!l.wa_chat_id?`<div class="detail-section">
         <div class="sec-title">המייל המקורי</div>
         <div class="field full readonly"><div class="val" style="font-size:11px;white-space:pre-wrap;font-family:monospace;max-height:200px;overflow:auto">${esc(l.raw_body)}</div></div>
       </div>`:''}
@@ -2710,6 +2839,19 @@ function drawDetail(){
   $$('#x-assigned button',el).forEach(b=>b.onclick=()=>{
     updateLead(l.id,{assigned_to:b.dataset.as||null}).then(()=>drawDetail());
   });
+  // לחזור ב- (אותו שדה שמשמש את סיכום הבוקר ואת ג'סי)
+  const setNc=(dateStr)=>{
+    let iso=null;
+    if(dateStr){const [y,m,d]=dateStr.split('-').map(Number);iso=new Date(y,m-1,d,10,0,0).toISOString()}
+    updateLead(l.id,{next_contact_at:iso,followup_reminded_at:iso,updated_at:new Date().toISOString()}).then(()=>{showToast(iso?'נקבע תאריך חזרה 📞':'תאריך החזרה נוקה');drawDetail()});
+  };
+  const ncd=$('#x-nc-date',el);if(ncd)ncd.onchange=()=>setNc(ncd.value);
+  $$('.nc-quick',el).forEach(b=>b.onclick=()=>{
+    if(b.dataset.nc==='x')return setNc(null);
+    const d=new Date();d.setDate(d.getDate()+Number(b.dataset.nc));
+    setNc(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`);
+  });
+  const ncn=$('#x-nc-note',el);if(ncn)ncn.onchange=()=>updateLead(l.id,{next_contact_note:ncn.value.trim()||null});
 
   // Field auto-save on blur + track pending edits while typing
   const bindField=(id,col,parse)=>{
