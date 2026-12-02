@@ -792,7 +792,7 @@ const DAYS=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
 
 // ===== State =====
 let LEADS=[], ACTS={}; // ACTS[lead_id] = [activities]
-let view='attention', search='', filters={status:'new',source:'',relevance:'',assigned:'',timeframe:''};
+let view='attention', search='', filters={status:'',source:'',relevance:'',assigned:'',timeframe:''};
 // "היום שלי" — של מי להציג (נשמר במכשיר)
 let ME=(()=>{try{return localStorage.getItem('crm_me')||''}catch(e){return ''}})();
 function setMe(v){ME=v;try{localStorage.setItem('crm_me',v)}catch(e){}draw()}
@@ -1750,6 +1750,11 @@ function setupDropdown(elId, filterKey, options){
       filters[filterKey]=opt.dataset.v;
       el.classList.remove('open');
       render();
+      // בתצוגת "לטיפול"/דוחות/ארכיון הפילטרים לא חלים → עוברים לטבלה כדי שהבחירה תיראה
+      if(['attention','dashboard','archive','quotes'].includes(view)){
+        view='table';
+        document.querySelectorAll('.views button').forEach(x=>x.classList.toggle('active',x.dataset.v==='table'));
+      }
       draw();
     }));
   };
@@ -1793,7 +1798,8 @@ function exportExcel(){
 if(!window.__ddCloseBound){
   window.__ddCloseBound=true;
   document.addEventListener('click',(e)=>{
-    if(!e.target.closest('.dd'))closeAllDropdowns();
+    // לחיצה על הרקע הכהה (::before של ה-dd) נחשבת כלחיצה בחוץ
+    if(!e.target.closest('.dd')||e.target.classList.contains('dd'))closeAllDropdowns();
   });
 }
 
