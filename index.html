@@ -330,6 +330,13 @@
   .empty-clean .big{font-size:22px;color:var(--txt-2)}
   .empty-btn{margin-top:20px;background:var(--gold);color:#1a1206;border:none;border-radius:10px;padding:11px 24px;font-weight:700;font-size:14px;font-family:inherit;cursor:pointer;transition:all .15s}
   .empty-btn:hover{background:var(--gold-2);transform:translateY(-1px);box-shadow:0 4px 14px rgba(201,162,39,.3)}
+  /* 👆 החלקה על כרטיס ליד: שמאלה = לא רלוונטי (אדום), ימינה = פתיחת הליד (ירוק) */
+  .swiping{position:relative;touch-action:pan-y}
+  .swiping::after{content:attr(data-swipe);position:absolute;top:50%;transform:translateY(-50%);font-weight:800;font-size:17px;pointer-events:none;opacity:var(--sw-o,0)}
+  .swiping[data-dir="l"]::after{right:18px;color:#ff6b6b}
+  .swiping[data-dir="r"]::after{left:18px;color:#4ade80}
+  .undo-toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--panel-2);border:1px solid #ff6b6b;color:var(--txt);padding:10px 14px;border-radius:10px;font-size:14px;z-index:101;box-shadow:var(--shadow);display:flex;gap:12px;align-items:center;white-space:nowrap}
+  .undo-toast button{background:#ff6b6b;color:#111;border:0;border-radius:7px;padding:6px 12px;font-weight:800;font-size:13px}
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--panel-2);border:1px solid var(--gold-dim);color:var(--txt);padding:10px 18px;border-radius:9px;font-size:13px;z-index:100;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .2s}
   .toast.show{opacity:1}
 
@@ -1793,6 +1800,60 @@ function exportExcel(){
   document.body.appendChild(a);a.click();document.body.removeChild(a);
   URL.revokeObjectURL(url);
   showToast(`יוצאו ${data.length} לידים`);
+}
+
+// ===== 👆 החלקה בכרטיסי לידים (מובייל) =====
+// שמאלה → אדום → סימון "לא רלוונטי" (לא מחיקה! אפשר לבטל) · ימינה → ירוק → פתיחת פרטי הליד
+if(!window.__swipeBound){
+  window.__swipeBound=true;
+  const SEL='.mob-card,.att-card';const TH=90;
+  let sw=null, blockClick=0;
+  document.addEventListener('touchstart',e=>{
+    const c=e.target.closest(SEL);
+    if(!c||e.touches.length>1||e.target.closest('a,button,input,select,textarea,[data-stop]')){sw=null;return}
+    sw={c,x:e.touches[0].clientX,y:e.touches[0].clientY,dx:0,on:false};
+  },{passive:true});
+  document.addEventListener('touchmove',e=>{
+    if(!sw)return;
+    const dx=e.touches[0].clientX-sw.x, dy=e.touches[0].clientY-sw.y;
+    if(!sw.on){
+      if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){sw=null;return} // גלילה רגילה
+      if(Math.abs(dx)<12)return;
+      sw.on=true;sw.c.classList.add('swiping');sw.c.style.transition='none';
+    }
+    e.preventDefault();
+    sw.dx=dx;const c=sw.c,p=Math.min(Math.abs(dx)/TH,1);
+    c.style.transform=`translateX(${dx}px) rotate(${dx/40}deg)`;
+    c.dataset.dir=dx<0?'l':'r';
+    c.dataset.swipe=dx<0?'✕ לא רלוונטי':'פתח ליד ←';
+    c.style.setProperty('--sw-o',p);
+    c.style.boxShadow=`inset 0 0 0 999px ${dx<0?`rgba(255,80,80,${.35*p})`:`rgba(60,200,110,${.35*p})`}`;
+  },{passive:false});
+  const reset=c=>{c.style.transition='transform .2s, box-shadow .2s';c.style.transform='';c.style.boxShadow='';
+    setTimeout(()=>{c.classList.remove('swiping');c.style.transition='';delete c.dataset.swipe;delete c.dataset.dir},220)};
+  document.addEventListener('touchend',()=>{
+    if(!sw)return;const {c,dx,on}=sw;sw=null;
+    if(!on)return;
+    blockClick=Date.now();
+    const id=c.dataset.id;
+    if(dx<=-TH){
+      c.style.transition='transform .22s, opacity .22s';c.style.transform='translateX(-120%) rotate(-8deg)';c.style.opacity='0';
+      const l=LEADS.find(x=>x.id===id);const prev=l?l.relevance:null;
+      setTimeout(()=>{updateLead(id,{relevance:'irrelevant'});showUndo(`${l&&l.full_name||'הליד'} סומן לא רלוונטי`,()=>updateLead(id,{relevance:prev}))},200);
+    } else if(dx>=TH){ reset(c); openDetail(id); }
+    else reset(c);
+  });
+  document.addEventListener('touchcancel',()=>{if(sw&&sw.on)reset(sw.c);sw=null});
+  // מונע "קליק" שנוצר בסוף החלקה
+  document.addEventListener('click',e=>{if(Date.now()-blockClick<400&&e.target.closest(SEL)){e.stopPropagation();e.preventDefault()}},true);
+}
+function showUndo(msg,undo){
+  document.querySelectorAll('.undo-toast').forEach(x=>x.remove());
+  const t=document.createElement('div');t.className='undo-toast';
+  t.innerHTML=`<span>${esc(msg)}</span><button type="button">↩ בטל</button>`;
+  document.body.appendChild(t);
+  const tm=setTimeout(()=>t.remove(),5000);
+  t.querySelector('button').onclick=()=>{clearTimeout(tm);t.remove();undo();showToast('בוטל ✓')};
 }
 // סגירת dropdowns בלחיצה בחוץ — נרשם פעם אחת בלבד
 if(!window.__ddCloseBound){
