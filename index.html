@@ -338,7 +338,8 @@
     header{padding:10px 14px}
     .brand .logo-sm{height:34px}
     .brand .sub{display:none}
-    .header-r{gap:10px}
+    .header-r{gap:6px}
+    header .pill{padding:7px 9px}
     .add-lead-btn{display:none} /* מוסתר — מוחלף ב-FAB צף */
     .live{display:none} /* חוסך מקום בכותרת — העדכון החי ממשיך לעבוד */
     .pill,.search{font-size:13px}
@@ -560,6 +561,7 @@
   .att-btn.sent{border-color:#25d366;color:#5fe08f}
   .att-btn.no{margin-right:auto;color:var(--muted)}
   .att-btn.no:hover{border-color:var(--danger);color:var(--danger)}
+  #refresh-btn.spin{animation:spin .8s linear infinite} @keyframes spin{to{transform:rotate(360deg)}}
   .chip.hot{background:rgba(231,76,60,.2);color:#ff8a7a;font-weight:700}
   .chip.miss{background:rgba(241,196,15,.16);color:#f5d564}
   .chip.wapref{background:rgba(37,211,102,.16);color:#5fe08f}
@@ -1626,6 +1628,7 @@ function renderShell(){
       <button class="pill" id="catalog-btn" title="ניהול תפריט">🍽 תפריט</button>
       <button class="pill" id="export-btn" title="ייצוא לאקסל">⬇ Excel</button>
       <div class="live"><span class="pulse"></span>עדכון חי</div>
+      <button class="pill" id="refresh-btn" title="רענן">🔄</button>
       <button class="pill" id="logout">יציאה</button>
     </div>
   </header>
@@ -1651,6 +1654,10 @@ function renderShell(){
   <button class="fab" id="fab-add" aria-label="ליד חדש">+</button>`;
 
   $('#logout').onclick=async()=>{await sb.auth.signOut();renderLogin()};
+  // 🔄 רענון מלא: גרסה אחרונה של האפליקציה (עוקף מטמון) + נתונים טריים
+  $('#refresh-btn').onclick=()=>{const b=$('#refresh-btn');b.classList.add('spin');location.replace(location.pathname+'?r='+Date.now()+location.hash)};
+  // חזרה לאפליקציה (מוואטסאפ וכו') → טעינה מחדש של הלידים, בלי ללחוץ כלום
+  if(!window.__visBound){window.__visBound=true;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){try{loadLeads()}catch(e){}}})}
   $('#export-btn').onclick=exportExcel;
   $('#catalog-btn').onclick=openCatalogAdmin;
   $('#contacts-btn').onclick=openContacts;
