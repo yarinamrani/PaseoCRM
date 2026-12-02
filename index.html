@@ -390,7 +390,7 @@
     .toolbar .views::-webkit-scrollbar{display:none}
     .toolbar .views button{flex:0 0 auto;white-space:nowrap}
     /* כפתורי הכרטיס ב"לטיפול" — שורה אחת */
-    .att-card .att-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:5px}
+    .att-card .att-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
     .att-card .att-btn{justify-content:center;padding:10px 2px;font-size:11.5px;white-space:nowrap;min-width:0}
     .att-card .att-btn.no{margin-right:0;padding:10px 8px}
     .me-hint{flex:1 1 100%;margin-right:0}
@@ -557,6 +557,7 @@
   .att-btn:active{transform:scale(.96)}
   .att-btn.wa:hover{border-color:#25d366;color:#25d366}
   .att-btn.done{border-color:var(--ok);color:#5fd896}
+  .att-btn.sent{border-color:#25d366;color:#5fe08f}
   .att-btn.no{margin-right:auto;color:var(--muted)}
   .att-btn.no:hover{border-color:var(--danger);color:var(--danger)}
   .chip.hot{background:rgba(231,76,60,.2);color:#ff8a7a;font-weight:700}
@@ -2230,6 +2231,17 @@ function attentionGroups(){
 }
 function attentionCount(){const G=attentionGroups();return Object.values(G).reduce((s,a)=>s+a.length,0)}
 // "✓ דיברתי": חדש → נוצר קשר, מנקה דחוף ותאריך חזרה, נרשם בהיסטוריה
+// "📨 שלחתי וואטסאפ": חדש → נוצר קשר, נרשם בהיסטוריה, פולו-אפ מחר 10:00 אם לא ענו
+async function markWhatsapped(id){
+  const l=LEADS.find(x=>x.id===id);if(!l)return;
+  const t=new Date();t.setDate(t.getDate()+1);t.setHours(10,0,0,0);
+  const due=(l.next_contact_at&&new Date(l.next_contact_at)>t)?l.next_contact_at:t.toISOString();
+  const patch={priority:'normal',next_contact_at:due,followup_reminded_at:due,updated_at:new Date().toISOString()};
+  if(!l.next_contact_note||l.next_contact_at!==due)patch.next_contact_note='פולו-אפ: נשלח וואטסאפ — לבדוק אם ענו';
+  if(l.status==='new')patch.status='contacted';
+  await sb.from('crm_activities').insert({lead_id:id,kind:'message',body:'📨 נשלחה הודעת וואטסאפ'+(l.status==='new'?' · סטטוס: חדש ← נוצר קשר':''),actor:ME||actDraft.actor||'ירין'});
+  await updateLead(id,patch);showToast('נרשם: נשלח וואטסאפ 📨 · תזכורת מחר 10:00');draw();
+}
 async function markTalked(id){
   const l=LEADS.find(x=>x.id===id);if(!l)return;
   const patch={priority:'normal',next_contact_at:null,updated_at:new Date().toISOString()};
@@ -2255,6 +2267,7 @@ function attCard(item,cls){
       ${l.phone?`<a class="att-btn call" href="tel:${esc(l.phone)}" data-stop>📞 התקשר</a>`:''}
       ${wa?`<a class="att-btn wa" href="${wa}" target="_blank" data-stop>💬 וואטסאפ</a>`:''}
       <button class="att-btn done" data-act="done" data-stop>✓ דיברתי</button>
+      <button class="att-btn sent" data-act="wa_sent" data-stop>📨 שלחתי וואטסאפ</button>
       <button class="att-btn" data-act="tomorrow" data-stop>⏰ מחר</button>
       <button class="att-btn no" data-act="irrel" data-stop>🚫</button>
     </div>
@@ -2285,6 +2298,7 @@ function drawAttention(){
     const id=c.dataset.id;const hit=e.target.closest('[data-stop]');
     if(hit){const act=hit.dataset.act;if(!act)return;e.stopPropagation();
       if(act==='done')markTalked(id);
+      else if(act==='wa_sent')markWhatsapped(id);
       else if(act==='tomorrow')remindTomorrow(id);
       else if(act==='irrel')updateLead(id,{relevance:'irrelevant'}).then(()=>{showToast('סומן כלא רלוונטי');draw()});
       return;}
