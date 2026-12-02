@@ -856,7 +856,7 @@ function waOpeningMsg(l){
   const me=(typeof ME!=='undefined'&&ME)||(l&&['ירין','אריאל'].includes(l.assigned_to)?l.assigned_to:'');
   return `היי${name?' '+name:''}, ${me?me+' מהפסאו':'מדברים מהפסאו'} 🌅 ראיתי שהשארת פרטים ${about}${extras.length?' '+extras.join(' '):''}. מתי נוח לך שנדבר?`;
 }
-const waFollowup2Link=l=>{if(!l.phone)return null;const d=l.phone.replace(/\D/g,'').replace(/^0/,'972');const msg=`היי ${l.full_name||''}, האירוע שפנית לפסאו עדיין רלוונטי?`;return `https://wa.me/${d}?text=${encodeURIComponent(msg)}`};
+const waFollowup2Link=l=>{if(!l.phone)return null;const d=l.phone.replace(/\D/g,'').replace(/^0/,'972');const msg=`היי ${l.full_name||''}, האירוע שפנית לפסאו עדיין רלוונטי?`;return `https://api.whatsapp.com/send?phone=${d}&text=${encodeURIComponent(msg)}`};
 // לינקים לתפריטי האירועים (מתארחים ב-repo PaseoCRM)
 const MENU_DAIRY_URL='https://yarinamrani.github.io/PaseoCRM/paseo-events-dairy.pdf';
 const MENU_MEAT_URL='https://yarinamrani.github.io/PaseoCRM/paseo-events-meat.pdf';
@@ -950,9 +950,9 @@ function sendMenu(kind,lead){
   if(!lead.phone){showToast('אין מספר טלפון לליד');return}
   const d=lead.phone.replace(/\D/g,'').replace(/^0/,'972');
   const msg=menuMsg(kind,lead.full_name);
-  window.open(`https://wa.me/${d}?text=${encodeURIComponent(msg)}`,'_blank');
+  window.open(`https://api.whatsapp.com/send?phone=${d}&text=${encodeURIComponent(msg)}`,'_blank');
 }
-function waLink(l){if(!l||!l.phone)return null;const d=l.phone.replace(/\D/g,'').replace(/^0/,'972');return `https://wa.me/${d}?text=${encodeURIComponent(waOpeningMsg(l))}`}
+function waLink(l){if(!l||!l.phone)return null;const d=l.phone.replace(/\D/g,'').replace(/^0/,'972');return `https://api.whatsapp.com/send?phone=${d}&text=${encodeURIComponent(waOpeningMsg(l))}`}
 // ===== Event Maker integration (paseo-event-maker.vercel.app) =====
 // פותח את מחולל ההצעות הממותג (PDF + פונטים) עם פרטי הליד ממולאים מראש דרך פרמטר ?load=
 const EVENT_MAKER_URL='https://paseo-event-maker.vercel.app/';
@@ -1334,7 +1334,7 @@ async function sendQuoteWA(){
   const d=Q._phone.replace(/\D/g,'').replace(/^0/,'972');
   const lid=Q.lead_id;
   sb.from('crm_activities').insert({lead_id:lid,kind:'note',body:`📤 נשלחה הצעת מחיר · ₪${Math.round(t.total).toLocaleString('he-IL')} · ${url}`,actor:actDraft.actor||'מערכת'}).then(()=>{if(openLeadId===lid)loadActs(lid)});
-  window.open(`https://wa.me/${d}?text=${encodeURIComponent(msg)}`,'_blank');
+  window.open(`https://api.whatsapp.com/send?phone=${d}&text=${encodeURIComponent(msg)}`,'_blank');
   closeQuote();renderQuoteList(lid);showToast('ההצעה נשלחה ✓');
 }
 async function copyQuoteLink(){
