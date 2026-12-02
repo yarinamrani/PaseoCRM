@@ -852,7 +852,9 @@ function waOpeningMsg(l){
   const g=l&&(l.guests_raw||l.guests_max||l.guests_min);
   if(g)extras.push(`ל-${g} חוגגים`);
   if(l&&l.event_date)extras.push(`בתאריך ${fmtDate(l.event_date)}`);
-  return `היי${name?' '+name:''}, מדברים מהפסאו 🌅 ראיתי שהשארת פרטים ${about}${extras.length?' '+extras.join(' '):''}. מתי נוח לך שנדבר?`;
+  // השולח: מי שבחר "היום של" במכשיר הזה, אחרת האחראי על הליד (ירין/אריאל)
+  const me=(typeof ME!=='undefined'&&ME)||(l&&['ירין','אריאל'].includes(l.assigned_to)?l.assigned_to:'');
+  return `היי${name?' '+name:''}, ${me?me+' מהפסאו':'מדברים מהפסאו'} 🌅 ראיתי שהשארת פרטים ${about}${extras.length?' '+extras.join(' '):''}. מתי נוח לך שנדבר?`;
 }
 const waFollowup2Link=l=>{if(!l.phone)return null;const d=l.phone.replace(/\D/g,'').replace(/^0/,'972');const msg=`היי ${l.full_name||''}, האירוע שפנית לפסאו עדיין רלוונטי?`;return `https://wa.me/${d}?text=${encodeURIComponent(msg)}`};
 // לינקים לתפריטי האירועים (מתארחים ב-repo PaseoCRM)
