@@ -2862,7 +2862,7 @@ function drawDetail(){
         <div class="fields">
           <div class="field"><label>סוג אירוע</label><input id="x-event_type" value="${esc(l.event_type)||''}" placeholder="חתונה / בר מצווה..." /></div>
           <div class="field"><label>תאריך אירוע</label><input id="x-event_date" type="date" value="${l.event_date||''}" /></div>
-          <div class="field"><label>שעה</label><input id="x-event_time" value="${esc(l.event_time)||''}" placeholder="20:00" /></div>
+          <div class="field"><label>שעה</label><input id="x-event_time" value="${esc(l.event_time)||''}" placeholder="לא ידוע – לבדוק" style="${l.event_time?'':'border-color:#d4a73a'}" /></div>
           <div class="field"><label>אורחים</label><input id="x-guests_raw" value="${esc(l.guests_raw)||''}" placeholder="50-80" /></div>
           <div class="field"><label>תקציב גולמי</label><input id="x-budget_raw" value="${esc(l.budget_raw)||''}" placeholder="כפי שהגיע" /></div>
           <div class="field"><label>הצעת מחיר (₪)</label><input id="x-price_quoted" type="number" value="${l.price_quoted||''}" placeholder="0" /></div>
@@ -3077,7 +3077,7 @@ function drawAddModal(){
         <div class="field full"><label>מארחת שקיבלה את השיחה</label><input id="a-hostess" value="${esc(addDraft.hostess)}" placeholder="שם המארחת" /></div>
         <div class="field"><label>סוג אירוע</label><input id="a-event_type" value="${esc(addDraft.event_type)}" placeholder="יום הולדת / בר מצווה..." /></div>
         <div class="field"><label>תאריך אירוע</label><input id="a-event_date" value="${addDraft.event_date}" type="date" /></div>
-        <div class="field"><label>שעת אירוע</label><input id="a-event_time" value="${esc(addDraft.event_time)}" placeholder="20:00" /></div>
+        <div class="field"><label>שעת אירוע</label><input id="a-event_time" value="${esc(addDraft.event_time)}" placeholder="לא ידוע – לבדוק" /></div>
         <div class="field"><label>כמות אורחים</label><input id="a-guests_raw" value="${esc(addDraft.guests_raw)}" placeholder="50 / 30-50" /></div>
         <div class="field full"><label>הערות (מה הלקוח אמר?)</label><textarea id="a-notes" placeholder="פרטים נוספים מהשיחה...">${esc(addDraft.notes)}</textarea></div>
       </div>
